@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fiscal Announcement Yield &amp; Curve Simulator | Econ408 DSS</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for interactive bar chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Noto Sans Thai & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', '"Inter"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              900: '#0b192c',
+              800: '#102a43',
+              700: '#1b3a5c',
+              600: '#244b73',
+            },
+            teal: {
+              600: '#0d9488',
+              700: '#0f766e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Noto Sans Thai", "Inter", system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #0d9488;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #0d9488;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    /* Print styling for submitting PDF evidence */
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      header {
+        background: #0b192c !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      main {
+        padding: 0.5rem 0 !important;
+      }
+      .shadow-sm, .shadow-lg {
+        box-shadow: none !important;
+      }
+    }
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- 1. Header & Purpose Banner -->
+  <header class="bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-2.5 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-medium text-teal-200">
+            <span>ECON408 • Interactive Decision Support System (DSS)</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">
+            Fiscal Announcement Yield &amp; Curve Simulator
+          </h1>
+          <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+            เครื่องมือจำลองการตอบสนองระยะสั้นของอัตราผลตอบแทนพันธบัตรรัฐบาลไทย (อายุ 2, 5 และ 10 ปี) และความชันของเส้นอัตราผลตอบแทน (10Y–2Y Slope) เมื่อรัฐบาลประกาศกู้เงินเพิ่ม ออกแบบให้บุคคลทั่วไปเข้าใจได้ง่ายโดยไม่ต้องอ่านรายงานวิจัยฉบับเต็ม
+          </p>
+          <p class="text-xs text-slate-300">
+            อ้างอิงงานวิจัย: <em>“ถ้ารัฐประกาศกู้เพิ่ม อัตราผลตอบแทนพันธบัตรรัฐบาลไทยตอบสนองอย่างไร: การศึกษาเชิงเหตุการณ์ (Event Study)”</em>
+          </p>
+        </div>
+        <!-- Disclaimer Badge -->
+        <div class="lg:max-w-sm w-full bg-amber-500/15 border border-amber-400/50 rounded-2xl p-4 text-amber-100 shadow-inner">
+          <div class="flex items-start gap-3">
+            <svg class="w-6 h-6 text-amber-300 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+            </svg>
+            <div class="text-xs sm:text-sm leading-relaxed">
+              <p class="font-semibold text-amber-200 mb-1">ข้อควรทราบ (Disclaimer)</p>
+              <p>ข้อมูลฐานมาจากข้อมูลสังเคราะห์เพื่อการเตรียมความพร้อมเชิงระเบียบวิธี (บทที่ 4, N=15 เหตุการณ์) ไม่ใช่ผลเชิงประจักษ์จากข้อมูลตลาดจริง</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- 2. Quick Start Guide -->
+    <section class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-bold text-navy-900 mb-4 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold">?</span>
+        คำแนะนำการใช้งานอย่างย่อ (3 ขั้นตอน)
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="w-8 h-8 rounded-full bg-navy-800 text-white flex items-center justify-center font-bold text-sm shrink-0">1</div>
+          <div>
+            <h3 class="font-semibold text-sm text-navy-900">เลือกสถานการณ์และประเภทประกาศ</h3>
+            <p class="text-xs text-slate-600 mt-1">กำหนด Scenario (Realistic เป็นค่าเริ่มต้น) และเลือกว่าต้องการดูภาพรวม พ.ร.ก. กู้เงินฉุกเฉิน หรือแผนบริหารหนี้ประจำปี</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="w-8 h-8 rounded-full bg-navy-800 text-white flex items-center justify-center font-bold text-sm shrink-0">2</div>
+          <div>
+            <h3 class="font-semibold text-sm text-navy-900">ปรับสมมติฐานการจำลอง</h3>
+            <p class="text-xs text-slate-600 mt-1">เลื่อนแถบ Anticipation Effect (0–100%), กรอกค่า ΔUS10Y Shock (-50 ถึง +50 bps) และเลือกวันประชุม กนง.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="w-8 h-8 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-sm shrink-0">3</div>
+          <div>
+            <h3 class="font-semibold text-sm text-navy-900">กดคำนวณและเปรียบเทียบผล</h3>
+            <p class="text-xs text-slate-600 mt-1">กด “คำนวณผลลัพธ์” เพื่อดูค่า <strong>Simulated</strong> เทียบกับ <strong>Baseline</strong> จากงานวิจัยบน KPI Cards และกราฟแท่ง</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Input Panel (Left) + Results Dashboard (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 3. Input Panel -->
+      <aside class="no-print lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 lg:sticky lg:top-6 space-y-5">
+        <!-- User / Student Information Section -->
+        <div class="p-4 rounded-xl bg-teal-50/70 border border-teal-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-teal-900 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+              </svg>
+              ข้อมูลผู้ใช้งาน / ผู้ทดลอง
+            </h2>
+            <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white text-teal-700 border border-teal-200">สำหรับแนบหลักฐาน</span>
+          </div>
+          <div class="space-y-1">
+            <label for="studentNameInput" class="block text-xs font-semibold text-slate-700">ชื่อ-นามสกุล (Full Name)</label>
+            <input id="studentNameInput" type="text" placeholder="เช่น นางสาวสมหญิง ใจดี" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+          </div>
+          <div class="space-y-1">
+            <label for="studentIdInput" class="block text-xs font-semibold text-slate-700">รหัสนักศึกษา (Student ID)</label>
+            <input id="studentIdInput" type="text" placeholder="เช่น 661610xxx" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+          </div>
+          <p id="studentWarning" class="hidden text-[11px] font-medium text-amber-800 bg-amber-100/90 border border-amber-300 rounded-lg px-2.5 py-1.5 leading-snug"></p>
+        </div>
+
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-navy-900">ตัวแปรนำเข้า (Input Panel)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">ปรับเงื่อนไขเพื่อจำลองสถานการณ์</p>
+          </div>
+          <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600">[-1, +1] วันทำการ</span>
+        </div>
+
+        <!-- Scenario -->
+        <div class="space-y-1.5">
+          <label for="scenarioSelect" class="block text-sm font-semibold text-slate-800">
+            สถานการณ์จำลอง (Scenario)
+          </label>
+          <select id="scenarioSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition">
+            <option value="ideal">Ideal — สถานการณ์อุดมคติ</option>
+            <option value="realistic" selected>Realistic — ใกล้เคียงความจริง (ค่าเริ่มต้น)</option>
+            <option value="adverse">Adverse — สถานการณ์ท้าทาย</option>
+          </select>
+        </div>
+
+        <!-- Event Group -->
+        <div class="space-y-1.5">
+          <label for="eventGroupSelect" class="block text-sm font-semibold text-slate-800">
+            ประเภทประกาศ (Event Group)
+          </label>
+          <select id="eventGroupSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition">
+            <option value="all" selected>ภาพรวมทุกเหตุการณ์ (All Events, N=15)</option>
+            <option value="emergency">พ.ร.ก. กู้เงินฉุกเฉิน (Emergency Decree, N=8)</option>
+            <option value="annual">แผนบริหารหนี้ประจำปี (Annual Plan, N=7)</option>
+          </select>
+          <p id="groupNote" class="text-[11px] text-slate-500 leading-snug"></p>
+        </div>
+
+        <!-- Anticipation Effect Slider -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between">
+            <label for="anticipationSlider" class="text-sm font-semibold text-slate-800">
+              ระดับการคาดการณ์ล่วงหน้า (Anticipation)
+            </label>
+            <span id="anticipationValue" class="px-2.5 py-0.5 rounded-lg bg-teal-50 text-teal-700 font-bold text-sm border border-teal-200">0%</span>
+          </div>
+          <input id="anticipationSlider" type="range" min="0" max="100" step="1" value="0" class="w-full" />
+          <div class="flex justify-between text-[11px] text-slate-500">
+            <span>0% (ไม่คาดคิดเลย = ค่าฐาน)</span>
+            <span>100% (รับรู้ล่วงหน้าหมด)</span>
+          </div>
+          <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+            *สมมติฐานเพิ่มเติมเชิงจำลอง: Surprise Factor = 1 − (Anticipation / 100)
+          </p>
+        </div>
+
+        <!-- US10Y Shock -->
+        <div class="space-y-1.5">
+          <label for="us10yInput" class="block text-sm font-semibold text-slate-800">
+            การเปลี่ยนแปลง Yield สหรัฐฯ 10 ปี จำลอง (ΔUS10Y Shock, bps)
+          </label>
+          <div class="relative">
+            <input id="us10yInput" type="number" min="-50" max="50" step="0.5" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 pr-12 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">bps</span>
+          </div>
+          <p class="text-[11px] text-slate-500">ขอบเขตที่อนุญาต: -50 ถึง +50 bps (ค่าเริ่มต้น 0)</p>
+          <p id="validationError" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+        </div>
+
+        <!-- MPC Meeting Day Toggle -->
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <label for="mpcToggle" class="text-sm font-semibold text-slate-800 cursor-pointer">
+              วันประชุม กนง. (MPC Meeting Day)
+            </label>
+            <p class="text-[11px] text-slate-500">บวกค่าสัมประสิทธิ์ γ̂ จากสมการ OLS</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input id="mpcToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-teal-500/40 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600"></div>
+          </label>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col gap-2.5 pt-2">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button id="runBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-semibold text-sm px-4 py-3 shadow-sm transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/>
+              </svg>
+              คำนวณผลจำลอง (Run)
+            </button>
+            <button id="resetBtn" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm px-4 py-3 transition cursor-pointer">
+              คืนค่าเริ่มต้น
+            </button>
+          </div>
+          <button id="printBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-navy-800 hover:bg-navy-900 active:scale-[0.99] text-white font-semibold text-sm px-4 py-2.5 shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/>
+            </svg>
+            พิมพ์ / บันทึก PDF (สรุปผล)
+          </button>
+        </div>
+
+        <!-- Active Parameters Mini Reference -->
+        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+          <p class="font-semibold text-slate-700">พารามิเตอร์ OLS ที่ใช้งานอยู่ (ตารางที่ 4.1):</p>
+          <p id="olsSummaryText" class="font-mono text-[11px] text-slate-600"></p>
+        </div>
+      </aside>
+
+      <!-- 5. Results Dashboard -->
+      <section class="lg:col-span-8 space-y-6">
+
+        <!-- User Identity Badge (Visible in Dashboard & Print Summary) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-navy-800 text-teal-300 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+              </svg>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">ข้อมูลผู้ใช้งาน (Results Dashboard Header)</p>
+              <p class="text-sm sm:text-base font-bold text-navy-900">
+                <span id="displayStudentName">ไม่ได้ระบุชื่อ-นามสกุล</span>
+                <span class="mx-2 text-slate-300">|</span>
+                <span class="font-mono text-teal-700" id="displayStudentId">รหัสนักศึกษา: ไม่ได้ระบุ</span>
+              </p>
+            </div>
+          </div>
+          <div class="text-left sm:text-right text-[11px] text-slate-500">
+            <p class="font-semibold text-slate-700" id="displayScenarioSummary">Realistic • All Events</p>
+            <p id="displayTimestamp">อัปเดตล่าสุด: —</p>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="kpiContainer">
+          <!-- Cards populated via JavaScript -->
+        </div>
+
+        <!-- Interactive Chart Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-navy-900">เปรียบเทียบค่าฐาน (Baseline) กับค่าจำลอง (Simulated)</h2>
+              <p class="text-xs text-slate-500">หน่วย: Basis Points (bps) • หน้าต่างเหตุการณ์ [-1, +1] วันทำการ</p>
+            </div>
+            <span id="surpriseBadge" class="inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full bg-navy-800 text-white text-xs font-semibold">
+              Surprise Factor: 1.00
+            </span>
+          </div>
+          <div class="relative w-full h-72 sm:h-80">
+            <canvas id="yieldChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Dynamic Interpretation Box -->
+        <div id="interpretationBox" class="bg-gradient-to-r from-navy-900 to-navy-800 text-white rounded-2xl p-5 sm:p-6 shadow-sm">
+          <h3 class="text-sm sm:text-base font-bold text-teal-300 mb-2 flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"/>
+            </svg>
+            คำอธิบายความหมายของผลลัพธ์ (Dynamic Interpretation)
+          </h3>
+          <p id="interpretationText" class="text-xs sm:text-sm text-slate-100 leading-relaxed"></p>
+        </div>
+
+        <!-- Comparison Table: Emergency Decree vs Annual Plan (Realistic) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <div class="mb-4">
+            <h2 class="text-base sm:text-lg font-bold text-navy-900">ตารางเปรียบเทียบสถานการณ์ (Realistic: พ.ร.ก. ฉุกเฉิน vs แผนบริหารหนี้ประจำปี)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">ข้อมูลฐานจากตารางที่ 4.3 ในบทที่ 4 (หน้าต่าง [-1, +1] วันทำการ, Bootstrap B = 2,000 รอบ)</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b-2 border-slate-200 text-slate-600">
+                  <th class="py-2.5 pr-4 font-semibold">อายุตราสาร (Tenor)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">พ.ร.ก. ฉุกเฉิน (N=8)</th>
+                  <th class="py-2.5 px-3 font-semibold text-center">p-val (Boot)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">แผนประจำปี (N=7)</th>
+                  <th class="py-2.5 pl-3 font-semibold text-center">p-val (Boot)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr class="hover:bg-slate-50">
+                  <td class="py-3 pr-4 font-semibold text-navy-900">2Y Yield</td>
+                  <td class="py-3 px-3 text-right font-mono">+0.486 bps</td>
+                  <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">0.4015</span></td>
+                  <td class="py-3 px-3 text-right font-mono">+1.012 bps</td>
+                  <td class="py-3 pl-3 text-center"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">0.1620</span></td>
+                </tr>
+                <tr class="hover:bg-slate-50">
+                  <td class="py-3 pr-4 font-semibold text-navy-900">5Y Yield</td>
+                  <td class="py-3 px-3 text-right font-mono">+2.526 bps</td>
+                  <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">0.0705</span></td>
+                  <td class="py-3 px-3 text-right font-mono">+0.724 bps</td>
+                  <td class="py-3 pl-3 text-center"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">0.3310</span></td>
+                </tr>
+                <tr class="hover:bg-slate-50 bg-teal-50/40">
+                  <td class="py-3 pr-4 font-semibold text-navy-900">10Y Yield</td>
+                  <td class="py-3 px-3 text-right font-mono font-bold text-teal-700">+9.533 bps</td>
+                  <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[11px] font-semibold">0.0005 ✓</span></td>
+                  <td class="py-3 px-3 text-right font-mono">+1.004 bps</td>
+                  <td class="py-3 pl-3 text-center"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">0.2925</span></td>
+                </tr>
+                <tr class="hover:bg-slate-50 bg-teal-50/40">
+                  <td class="py-3 pr-4 font-semibold text-navy-900">10Y–2Y Slope</td>
+                  <td class="py-3 px-3 text-right font-mono font-bold text-teal-700">+9.047 bps</td>
+                  <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[11px] font-semibold">0.0025 ✓</span></td>
+                  <td class="py-3 px-3 text-right font-mono">-0.008 bps</td>
+                  <td class="py-3 pl-3 text-center"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">0.4715</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 6. "นิทานเรื่องนี้สอนให้รู้ว่าอะไร?" & Policy Recommendations -->
+    <section class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <h2 class="text-lg sm:text-xl font-bold text-navy-900 mb-1">นิทานเรื่องนี้สอนให้รู้ว่าอะไร? (3 บทเรียนหลักจากบทที่ 5)</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mb-5">สรุปสาระสำคัญเพื่อตอบคำถามวิจัยหลักของบทที่ 1 โดยตรง</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <article class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-navy-800 text-white text-xs font-semibold">บทเรียนที่ 1</div>
+            <h3 class="font-bold text-sm sm:text-base text-navy-900">ตลาดไม่ได้เพิกเฉยต่อข่าวการก่อหนี้</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              ในสถานการณ์ Realistic อายุ 10Y ปรับตัวสูงขึ้น (+5.553 bps, p=0.0055) สะท้อนกลไก Crowding Out และ Risk Premium มากกว่าสมมูลแบบริคาร์เดียน แต่หากมีข่าวรั่วไหลล่วงหน้า ผลในวันประกาศอาจลดลงตาม EMH
+            </p>
+          </article>
+          <article class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-700 text-white text-xs font-semibold">บทเรียนที่ 2</div>
+            <h3 class="font-bold text-sm sm:text-base text-navy-900">พันธบัตรระยะยาว (10Y) รับแรงกระแทกหนักสุด</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              ความชัน 10Y–2Y ถ่างออกอย่างมีนัยสำคัญ (+4.821 bps, p=0.0225) สอดคล้องกับ Preferred Habitat &amp; Term Premium เนื่องจาก 2Y ถูกตรึงกับดอกเบี้ยนโยบาย กนง. ขณะที่ 10Y แบกรับความเสี่ยงด้านระยะเวลามากกว่า
+            </p>
+          </article>
+          <article class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-xs font-semibold">บทเรียนที่ 3</div>
+            <h3 class="font-bold text-sm sm:text-base text-navy-900">“กู้ฉุกเฉิน” น่ากลัวกว่า “กู้ตามแผนปกติ”</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              พ.ร.ก. กู้เงินฉุกเฉินดัน Yield 10Y พุ่ง +9.533 bps (p=0.0005) ส่วนแผนบริหารหนี้ประจำปีไม่ผ่านระดับนัยสำคัญ (+1.004 bps, p=0.2925) ชี้ว่าต้นทุนที่เพิ่มมาจาก “ความไม่คาดคิด” และความกังวลเสถียรภาพการคลัง
+            </p>
+          </article>
+        </div>
+
+        <!-- Policy Recommendations -->
+        <div class="mt-6 pt-5 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-teal-50 border border-teal-200">
+            <h4 class="font-bold text-sm text-teal-900 mb-1">ข้อเสนอแนะที่ 1: การสื่อสารล่วงหน้าเพื่อลดความประหลาดใจ</h4>
+            <p class="text-xs sm:text-sm text-teal-800 leading-relaxed">
+              กระทรวงการคลังและ สบน. ควรรักษาความต่อเนื่องและความโปร่งใสในการสื่อสารกรอบวงเงินกู้ล่วงหน้า เพื่อลดความผันผวนระยะสั้นของต้นทุนดอกเบี้ยที่เกิดจากข่าวฉุกเฉินนอกแผน
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-sky-50 border border-sky-200">
+            <h4 class="font-bold text-sm text-sky-900 mb-1">ข้อเสนอแนะที่ 2: การบริหารโครงสร้างอายุตราสารหนี้</h4>
+            <p class="text-xs sm:text-sm text-sky-800 leading-relaxed">
+              ในภาวะที่หนี้สาธารณะใกล้เพดาน 70% ของ GDP การเลือกใช้เครื่องมือระดมทุนระยะสั้น เช่น ตั๋วเงินคลัง (Treasury Bills) ในช่วงตลาดผันผวน จะช่วยลดแรงกดดันต่อต้นทุนระยะยาว (10Y) ของทั้งรัฐและเอกชน
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Assumptions, Limitations & Credits -->
+    <footer class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 text-xs sm:text-sm text-slate-600 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <h3 class="font-bold text-navy-900 mb-2">สมมติฐานและข้อจำกัดของแบบจำลอง (Assumptions &amp; Limitations)</h3>
+          <ul class="list-disc list-inside space-y-1.5 leading-relaxed">
+            <li>ค่าพารามิเตอร์ฐาน (OLS และ ACAR) มาจากข้อมูลสังเคราะห์ในบทที่ 4 (N=15 เหตุการณ์) จึงไม่ใช่ผลเชิงประจักษ์จากข้อมูลตลาดจริง (ThaiBMA, AsianBondsOnline, FRED)</li>
+            <li>ตัวแปร <strong>Anticipation Effect</strong> เป็นสมมติฐานเพิ่มเติมเชิงจำลองเพื่อสาธิตแนวคิด EMH ที่ว่าราคาตอบสนองเฉพาะข่าวส่วนที่ไม่คาดคิด</li>
+            <li>การเปรียบเทียบค่า Adverse 2Y/5Y ใช้ค่าประมาณการ (approx) ตามกรอบงานวิจัย เนื่องจากตารางที่ 4.2 รายงานรายละเอียดเฉพาะ 10Y</li>
+            <li>ไม่รวมข้อมูลคาดการณ์ล่วงหน้าของตลาด (เช่น Bloomberg/Refinitiv) และไม่ควรถือความสัมพันธ์ทางสถิติเป็นความเป็นเหตุเป็นผลโดยสมบูรณ์</li>
+          </ul>
+        </div>
+        <div class="md:border-l md:border-slate-200 md:pl-6 flex flex-col justify-between space-y-3">
+          <div>
+            <h3 class="font-bold text-navy-900 mb-2">สูตรการคำนวณในระบบ (Computational Model)</h3>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 font-mono text-[11px] sm:text-xs text-slate-700 space-y-1">
+              <p>SurpriseFactor = 1 − (Anticipation / 100)</p>
+              <p>SimACAR(i) = (BaseACAR(i) × SurpriseFactor) + (β̂(i) × ΔUS10Y) + (MPC ? γ̂(i) : 0)</p>
+              <p>SimSlope = SimACAR(10Y) − SimACAR(2Y)</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100">
+            <p class="font-bold text-navy-900">ผู้พัฒนา (Developer &amp; Researcher)</p>
+            <p class="text-slate-700">กชนิภา สุขเกษม (Kodchanipa Sukkasem)</p>
+            <p class="text-xs text-slate-500">นักศึกษาคณะเศรษฐศาสตร์ มหาวิทยาลัยเชียงใหม่ | วิชา Econ408 Research Methodology in Economics</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. RESEARCH PARAMETERS (From Chapter 4: Tables 4.1, 4.2, and 4.3)
+    //    NOTE: Synthetic baseline data for methodological demonstration.
+    // =========================================================================
+    const OLS_PARAMS = {
+      ideal: {
+        '2Y':  { alpha: -0.0608, beta: 0.2854, gamma: 1.0944 },
+        '5Y':  { alpha: -0.0725, beta: 0.4453, gamma: 0.8710 },
+        '10Y': { alpha: -0.0264, beta: 0.5820, gamma: 0.4449 }
+      },
+      realistic: {
+        '2Y':  { alpha: 0.0203, beta: 0.3066, gamma: 0.8306 },
+        '5Y':  { alpha: 0.0525, beta: 0.4459, gamma: 2.1463 },
+        '10Y': { alpha: 0.1818, beta: 0.5844, gamma: 0.7115 }
+      },
+      adverse: {
+        '2Y':  { alpha: 0.1940, beta: 0.3106, gamma: 1.5927 },
+        '5Y':  { alpha: -0.0993, beta: 0.4505, gamma: 1.3495 },
+        '10Y': { alpha: 0.0549, beta: 0.6280, gamma: 0.5013 }
+      }
+    };
+
+    const BASELINE_ACAR = {
+      realistic: {
+        all: {
+          label: 'Realistic — All Events (N=15)',
+          '2Y':    { val: 0.732,  p: 0.2290, ci: '[-1.206, 2.337]', sig: false },
+          '5Y':    { val: 1.685,  p: 0.0820, ci: '[-0.582, 3.985]', sig: false },
+          '10Y':   { val: 5.553,  p: 0.0055, ci: '[1.602, 9.522]',  sig: true  },
+          'Slope': { val: 4.821,  p: 0.0225, ci: '[0.202, 9.376]',  sig: true  }
+        },
+        emergency: {
+          label: 'Realistic — Emergency Decree (N=8)',
+          '2Y':    { val: 0.486,  p: 0.4015, ci: null, sig: false },
+          '5Y':    { val: 2.526,  p: 0.0705, ci: null, sig: false },
+          '10Y':   { val: 9.533,  p: 0.0005, ci: null, sig: true  },
+          'Slope': { val: 9.047,  p: 0.0025, ci: null, sig: true  }
+        },
+        annual: {
+          label: 'Realistic — Annual Plan (N=7)',
+          '2Y':    { val: 1.012,  p: 0.1620, ci: null, sig: false },
+          '5Y':    { val: 0.724,  p: 0.3310, ci: null, sig: false },
+          '10Y':   { val: 1.004,  p: 0.2925, ci: null, sig: false },
+          'Slope': { val: -0.008, p: 0.4715, ci: null, sig: false }
+        }
+      },
+      ideal: {
+        all: {
+          label: 'Ideal — All Events (N=15)',
+          '2Y':    { val: 1.460, p: 0.1290, ci: '[-0.933, 4.052]', sig: false },
+          '5Y':    { val: 3.034, p: 0.0020, ci: '[0.721, 5.254]',  sig: true  },
+          '10Y':   { val: 2.515, p: 0.0275, ci: '[0.161, 5.157]',  sig: true  },
+          'Slope': { val: 1.055, p: null,   ci: null,              sig: false }
+        }
+      },
+      adverse: {
+        all: {
+          label: 'Adverse — All Events (N=15)',
+          '2Y':    { val: 0.600, p: null,   ci: null,               sig: false, approx: true },
+          '5Y':    { val: 1.200, p: null,   ci: null,               sig: false, approx: true },
+          '10Y':   { val: 2.949, p: 0.1210, ci: '[-1.918, 7.694]',  sig: false },
+          'Slope': { val: 2.349, p: null,   ci: null,               sig: false, approx: true }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. DOM ELEMENTS & STATE
+    // =========================================================================
+    const studentNameInput = document.getElementById('studentNameInput');
+    const studentIdInput = document.getElementById('studentIdInput');
+    const studentWarning = document.getElementById('studentWarning');
+    const displayStudentName = document.getElementById('displayStudentName');
+    const displayStudentId = document.getElementById('displayStudentId');
+    const displayScenarioSummary = document.getElementById('displayScenarioSummary');
+    const displayTimestamp = document.getElementById('displayTimestamp');
+    const printBtn = document.getElementById('printBtn');
+
+    const scenarioSelect = document.getElementById('scenarioSelect');
+    const eventGroupSelect = document.getElementById('eventGroupSelect');
+    const groupNote = document.getElementById('groupNote');
+    const anticipationSlider = document.getElementById('anticipationSlider');
+    const anticipationValue = document.getElementById('anticipationValue');
+    const us10yInput = document.getElementById('us10yInput');
+    const validationError = document.getElementById('validationError');
+    const mpcToggle = document.getElementById('mpcToggle');
+    const runBtn = document.getElementById('runBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const kpiContainer = document.getElementById('kpiContainer');
+    const surpriseBadge = document.getElementById('surpriseBadge');
+    const interpretationText = document.getElementById('interpretationText');
+    const olsSummaryText = document.getElementById('olsSummaryText');
+
+    let yieldChart = null;
+
+    // Helper: Format signed bps number
+    function formatBps(num) {
+      const sign = num > 0 ? '+' : '';
+      return `${sign}${num.toFixed(3)}`;
+    }
+
+    // Update available event groups depending on scenario
+    function syncEventGroupAvailability() {
+      const scenario = scenarioSelect.value;
+      const isRealistic = scenario === 'realistic';
+      const emergencyOpt = eventGroupSelect.querySelector('option[value="emergency"]');
+      const annualOpt = eventGroupSelect.querySelector('option[value="annual"]');
+
+      if (!isRealistic) {
+        emergencyOpt.disabled = true;
+        annualOpt.disabled = true;
+        if (eventGroupSelect.value !== 'all') {
+          eventGroupSelect.value = 'all';
+        }
+        groupNote.textContent = '*ตารางที่ 4.3 รายงานการแยกกลุ่มเฉพาะสถานการณ์ Realistic (จึงแสดง All Events สำหรับสถานการณ์นี้)';
+      } else {
+        emergencyOpt.disabled = false;
+        annualOpt.disabled = false;
+        groupNote.textContent = '';
+      }
+    // Update displayed student info in Results Dashboard
+    function syncStudentDisplay(showWarningIfBlank = false) {
+      const name = studentNameInput.value.trim();
+      const id = studentIdInput.value.trim();
+
+      displayStudentName.textContent = name || 'ไม่ได้ระบุชื่อ-นามสกุล';
+      displayStudentId.textContent = id ? `รหัสนักศึกษา: ${id}` : 'รหัสนักศึกษา: ไม่ได้ระบุ';
+
+      if (showWarningIfBlank && (!name || !id)) {
+        studentWarning.textContent = 'คำแนะนำ: กรุณากรอกชื่อ-นามสกุล และรหัสนักศึกษาให้ครบถ้วน เพื่อใช้ระบุตัวตนในรายงานสรุปผล (ยังคงสามารถทดลองใช้งานได้ตามปกติ)';
+        studentWarning.classList.remove('hidden');
+      } else if (name && id) {
+        studentWarning.classList.add('hidden');
+      }
+    }
+
+    // Run simulation and update UI
+    function runSimulation(showStudentWarning = false) {
+      syncStudentDisplay(showStudentWarning);
+      const us10yShock = validateInputs();
+      if (us10yShock === null) return;
+
+      const scenario = scenarioSelect.value;
+      const group = (scenario === 'realistic') ? eventGroupSelect.value : 'all';
+      const anticipation = parseInt(anticipationSlider.value, 10) || 0;
+      const mpc = mpcToggle.checked;
+
+      const surpriseFactor = 1 - (anticipation / 100);
+      const ols = OLS_PARAMS[scenario];
+      const base = BASELINE_ACAR[scenario][group];
+
+      // Computational Model
+      const sim2Y = (base['2Y'].val * surpriseFactor) + (ols['2Y'].beta * us10yShock) + (mpc ? ols['2Y'].gamma : 0);
+      const sim5Y = (base['5Y'].val * surpriseFactor) + (ols['5Y'].beta * us10yShock) + (mpc ? ols['5Y'].gamma : 0);
+      const sim10Y = (base['10Y'].val * surpriseFactor) + (ols['10Y'].beta * us10yShock) + (mpc ? ols['10Y'].gamma : 0);
+      const simSlope = sim10Y - sim2Y;
+
+      // Update small references
+      surpriseBadge.textContent = `Surprise Factor: ${surpriseFactor.toFixed(2)}`;
+      displayScenarioSummary.textContent = base.label;
+      displayTimestamp.textContent = `อัปเดตล่าสุด: ${new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}`;
+      olsSummaryText.textContent = `2Y (α=${ols['2Y'].alpha.toFixed(4)}, β=${ols['2Y'].beta.toFixed(4)}, γ=${ols['2Y'].gamma.toFixed(4)}) | 5Y (α=${ols['5Y'].alpha.toFixed(4)}, β=${ols['5Y'].beta.toFixed(4)}, γ=${ols['5Y'].gamma.toFixed(4)}) | 10Y (α=${ols['10Y'].alpha.toFixed(4)}, β=${ols['10Y'].beta.toFixed(4)}, γ=${ols['10Y'].gamma.toFixed(4)})`;
+      const cards = [
+        { key: '2Y',    title: '2Y Yield',         baseObj: base['2Y'],    sim: sim2Y },
+        { key: '5Y',    title: '5Y Yield',         baseObj: base['5Y'],    sim: sim5Y },
+        { key: '10Y',   title: '10Y Yield',        baseObj: base['10Y'],   sim: sim10Y },
+        { key: 'Slope', title: '10Y–2Y Slope',     baseObj: base['Slope'], sim: simSlope }
+      ];
+
+      kpiContainer.innerHTML = cards.map(c => {
+        const diff = c.sim - c.baseObj.val;
+        const diffColor = diff > 0.0005 ? 'text-rose-600' : (diff < -0.0005 ? 'text-emerald-600' : 'text-slate-500');
+        const sigBadge = c.baseObj.sig
+          ? `<span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-bold">Significant (p&lt;0.05)</span>`
+          : (c.baseObj.p !== null
+              ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-medium">Not Sig. (p=${c.baseObj.p.toFixed(4)})</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-medium">${c.baseObj.approx ? 'Approx Baseline' : 'Derived'}</span>`);
+
+        const ciLine = c.baseObj.ci ? `<p class="text-[10px] text-slate-400">95% Boot CI: ${c.baseObj.ci}</p>` : '';
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border ${c.key === '10Y' || c.key === 'Slope' ? 'border-teal-200' : 'border-slate-200'} p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">${c.title}</span>
+              ${sigBadge}
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-navy-900 font-mono leading-tight">${formatBps(c.sim)} <span class="text-xs font-sans font-medium text-slate-500">bps</span></p>
+              <p class="text-[11px] text-slate-500 mt-1">
+                ค่าฐาน: <span class="font-mono font-semibold text-slate-700">${formatBps(c.baseObj.val)}</span>
+                <span class="ml-1 font-mono ${diffColor}">(${formatBps(diff)})</span>
+              </p>
+              ${ciLine}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Interactive Bar Chart
+      updateChart(
+        [base['2Y'].val, base['5Y'].val, base['10Y'].val, base['Slope'].val],
+        [sim2Y, sim5Y, sim10Y, simSlope]
+      );
+
+      // Update Dynamic Interpretation Box
+      updateInterpretation(base.label, anticipation, us10yShock, mpc, sim2Y, sim10Y, simSlope, base['10Y'].val);
+    }
+
+    function updateChart(baselineData, simulatedData) {
+      const ctx = document.getElementById('yieldChart').getContext('2d');
+      if (yieldChart) {
+        yieldChart.data.datasets[0].data = baselineData;
+        yieldChart.data.datasets[1].data = simulatedData;
+        yieldChart.update();
+        return;
+      }
+
+      yieldChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['2Y Yield', '5Y Yield', '10Y Yield', '10Y–2Y Slope'],
+          datasets: [
+            {
+              label: 'ค่าฐานจากงานวิจัย (Baseline)',
+              data: baselineData,
+              backgroundColor: 'rgba(16, 42, 67, 0.78)',
+              borderColor: 'rgb(16, 42, 67)',
+              borderWidth: 1,
+              borderRadius: 6
+            },
+            {
+              label: 'ค่าจำลองสุทธิ (Simulated)',
+              data: simulatedData,
+              backgroundColor: 'rgba(13, 148, 136, 0.85)',
+              borderColor: 'rgb(13, 148, 136)',
+              borderWidth: 1,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                font: { family: '"Noto Sans Thai", "Inter", sans-serif', size: 12 },
+                color: '#334155',
+                usePointStyle: true,
+                padding: 16
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatBps(ctx.parsed.y)} bps`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                font: { family: '"Noto Sans Thai", "Inter", sans-serif', size: 12, weight: '600' },
+                color: '#1e293b'
+              }
+            },
+            y: {
+              grid: { color: '#e2e8f0' },
+              title: {
+                display: true,
+                text: 'Basis Points (bps)',
+                font: { family: '"Noto Sans Thai", "Inter", sans-serif', size: 12 },
+                color: '#475569'
+              },
+              ticks: {
+                font: { family: '"Inter", sans-serif', size: 11 },
+                color: '#475569'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateInterpretation(label, anticipation, us10yShock, mpc, sim2Y, sim10Y, simSlope, base10Y) {
+      let curveText = '';
+      if (simSlope > 1.0) {
+        curveText = `เส้นอัตราผลตอบแทนชันขึ้น (Bear Steepening) โดยส่วนต่าง 10Y–2Y อยู่ที่ <strong>${formatBps(simSlope)} bps</strong> สะท้อนว่าพันธบัตรระยะยาวรับแรงกดดันมากกว่าระยะสั้น`;
+      } else if (simSlope < -1.0) {
+        curveText = `เส้นอัตราผลตอบแทนแบนราบลง (Flattening) โดยส่วนต่าง 10Y–2Y อยู่ที่ <strong>${formatBps(simSlope)} bps</strong>`;
+      } else {
+        curveText = `ความชันของเส้นอัตราผลตอบแทนเปลี่ยนแปลงเพียงเล็กน้อย (<strong>${formatBps(simSlope)} bps</strong>) แสดงว่าพันธบัตรระยะสั้นและยาวตอบสนองใกล้เคียงกัน`;
+      }
+
+      const shockNotes = [];
+      if (anticipation > 0) shockNotes.push(`ตลาดคาดการณ์ข่าวล่วงหน้าแล้ว ${anticipation}% จึงลดแรงกระแทกส่วนที่เป็นข่าวใหม่`);
+      if (us10yShock !== 0) shockNotes.push(`รวมผลกระทบจากปัจจัยโลก (ΔUS10Y = ${formatBps(us10yShock)} bps)`);
+      if (mpc) shockNotes.push(`รวมผลกระทบจากวันประชุม กนง. (MPC Toggle เปิดใช้งาน)`);
+
+      const extra = shockNotes.length > 0 ? ` ภายใต้เงื่อนไขจำลองนี้ ${shockNotes.join(' และ ')}.` : ' ขณะนี้แสดงผลตามค่าฐาน (Baseline) โดยยังไม่ใส่แรงกระแทกเพิ่มเติม.';
+
+      interpretationText.innerHTML =
+        `สำหรับกรณี <strong>${label}</strong> อัตราผลตอบแทน 10Y จำลองอยู่ที่ <strong>${formatBps(sim10Y)} bps</strong> (เทียบค่าฐาน ${formatBps(base10Y)} bps) และ 2Y อยู่ที่ <strong>${formatBps(sim2Y)} bps</strong>. ${curveText}.${extra} <span class="text-amber-300">(หมายเหตุ: เป็นผลจำลองจากข้อมูลสังเคราะห์เพื่อการศึกษาเชิงระเบียบวิธี)</span>`;
+    }
+
+    // Event Listeners
+    studentNameInput.addEventListener('input', () => syncStudentDisplay(false));
+    studentIdInput.addEventListener('input', () => syncStudentDisplay(false));
+
+    scenarioSelect.addEventListener('change', () => {
+      syncEventGroupAvailability();
+      runSimulation(false);
+    });
+    eventGroupSelect.addEventListener('change', () => runSimulation(false));
+    anticipationSlider.addEventListener('input', () => {
+      anticipationValue.textContent = `${anticipationSlider.value}%`;
+      runSimulation(false);
+    });
+    us10yInput.addEventListener('input', () => runSimulation(false));
+    mpcToggle.addEventListener('change', () => runSimulation(false));
+    runBtn.addEventListener('click', () => runSimulation(true));
+
+    printBtn.addEventListener('click', () => {
+      syncStudentDisplay(true);
+      runSimulation(true);
+      window.print();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      scenarioSelect.value = 'realistic';
+      syncEventGroupAvailability();
+      eventGroupSelect.value = 'all';
+      anticipationSlider.value = '0';
+      anticipationValue.textContent = '0%';
+      us10yInput.value = '0';
+      mpcToggle.checked = false;
+      studentWarning.classList.add('hidden');
+      runSimulation(false);
+    });
+
+    // Initial render
+    window.addEventListener('DOMContentLoaded', () => {
+      syncEventGroupAvailability();
+      runSimulation(false);
+    });
+  </script>
+</body>
+</html>
